@@ -193,26 +193,17 @@ function cityCard(d, s) {
     return [p.x, p.y - z];
   };
 
-  // ---- layout: every week/day keeps its cell; roads are lanes between the blocks.
-  // Two avenues run across the weeks, one runs along the days, plus a ring road around everything.
-  const cols = d.weeks.length;
-  const s1 = Math.round(cols / 3), s2 = Math.round((2 * cols) / 3);
-  const gi = (w) => w + (w >= s1 ? 1 : 0) + (w >= s2 ? 1 : 0);
-  const gj = (dd) => dd + (dd >= 4 ? 1 : 0);
-  const R1 = s1, R2 = s2 + 1, RR = gi(cols - 1) + 1;
-  const roadX = new Set([-1, R1, R2, RR]);
-  const roadY = new Set([-1, 4, 8]);
-  const GI0 = -1, GI1 = RR, GJ0 = -1, GJ1 = 8;
-
+  // ---- layout: pure contribution grid; empty days (c === 0) are the track for cars.
+  const cols = d.weeks.length, rowsN = 7;
   const cells = [];
-  d.weeks.forEach((wk, w) => wk.contributionDays.forEach((day) => cells.push({ i: gi(w), j: gj(day.weekday), c: day.contributionCount })));
+  d.weeks.forEach((wk, w) => wk.contributionDays.forEach((day) => cells.push({ i: w, j: day.weekday, c: day.contributionCount })));
   const nz = cells.map((c) => c.c).filter((c) => c > 0).sort((x, y) => x - y);
   const q = (p) => (nz.length ? nz[Math.min(nz.length - 1, Math.floor(p * nz.length))] : 0);
   const [q1, q2, q3, p96] = [q(0.25), q(0.5), q(0.75), q(0.96)];
   const max = nz.length ? nz[nz.length - 1] : 1;
 
-  const minX = proj(GI0 - 0.5, GJ1 + 0.5).x, maxX = proj(GI1 + 0.5, GJ0 - 0.5).x;
-  const minY = proj(GI0 - 0.5, GJ0 - 0.5).y - maxH - b, maxY = proj(GI1 + 0.5, GJ1 + 0.5).y + b + 2;
+  const minX = proj(0, rowsN - 1).x - a, maxX = proj(cols - 1, 0).x + a;
+  const minY = -maxH - b, maxY = proj(cols - 1, rowsN - 1).y + th;
   const bw = maxX - minX, bh = maxY - minY;
   const sc = Math.min(1, 840 / bw);
   const cityH = Math.round(bh * sc) + 30;
@@ -220,14 +211,8 @@ function cityCard(d, s) {
   const ox = (W - bw * sc) / 2 - minX * sc;
   const oy = 56 + 18 - minY * sc;
 
-  // ---- flat tiles first (roads, empty days), then buildings + cars sorted back to front
+  // ---- flat tiles first (empty days), then buildings + cars sorted back to front
   const under = [];
-  for (let i = GI0; i <= GI1; i++)
-    for (let j = GJ0; j <= GJ1; j++)
-      if (roadX.has(i) || roadY.has(j)) {
-        const { x, y } = proj(i, j);
-        under.push(`<polygon points="${pt([[x, y - th / 2], [x + tw / 2, y], [x, y + th / 2], [x - tw / 2, y]])}" fill="#0a1512" stroke="${T.floorLine}" stroke-width="0.7"/>`);
-      }
   const over = [];
 
   for (const cell of cells) {
@@ -275,53 +260,100 @@ function cityCard(d, s) {
     `<polygon points="${pt([P(i1, j0, z0), P(i1, j1, z0), P(i1, j1, z1), P(i1, j0, z1)])}" fill="${right}"/>` +
     `<polygon points="${pt([P(i0, j0, z1), P(i1, j0, z1), P(i1, j1, z1), P(i0, j1, z1)])}" fill="${top}"/>`;
 
-  const L = 0.85, Wd = 0.3; // car half length / half width, in cells
+  const L = 0.44, Wd = 0.22; // car half length / half width, sized to fit 1-cell empty-day tracks
   const sprite = (axis, dir, body) => {
     const hi = axis === "i" ? L : Wd, hj = axis === "i" ? Wd : L;
-    const ca = dir > 0 ? [-0.55, 0.3] : [-0.3, 0.55]; // cabin sits toward the back
-    const cab = axis === "i" ? [ca[0], ca[1], -Wd + 0.05, Wd - 0.05] : [-Wd + 0.05, Wd - 0.05, ca[0], ca[1]];
+    const ca = dir > 0 ? [-0.28, 0.16] : [-0.16, 0.28]; // cabin sits toward the back
+    const cab = axis === "i" ? [ca[0], ca[1], -Wd + 0.04, Wd - 0.04] : [-Wd + 0.04, Wd - 0.04, ca[0], ca[1]];
     const lc = dir > 0 ? "#fde68a" : "#f87171"; // the visible end is the front going +, the rear going -
-    const f = dir * L, e = Wd - 0.04;
+    const f = dir * L, e = Wd - 0.03;
     const beam =
       axis === "i"
-        ? [P(f, -0.2), P(f + dir * 2.6, -0.7), P(f + dir * 2.6, 0.7), P(f, 0.2)]
-        : [P(-0.2, f), P(-0.7, f + dir * 2.6), P(0.7, f + dir * 2.6), P(0.2, f)];
+        ? [P(f, -0.14), P(f + dir * 1.35, -0.42), P(f + dir * 1.35, 0.42), P(f, 0.14)]
+        : [P(-0.14, f), P(-0.42, f + dir * 1.35), P(0.42, f + dir * 1.35), P(0.14, f)];
     const lights =
       axis === "i"
-        ? box(L, L + 0.05, -e, -0.1, 4.5, 7.5, lc, lc, lc) + box(L, L + 0.05, 0.1, e, 4.5, 7.5, lc, lc, lc)
-        : box(-e, -0.1, L, L + 0.05, 4.5, 7.5, lc, lc, lc) + box(0.1, e, L, L + 0.05, 4.5, 7.5, lc, lc, lc);
+        ? box(L, L + 0.04, -e, -0.06, 3.5, 6, lc, lc, lc) + box(L, L + 0.04, 0.06, e, 3.5, 6, lc, lc, lc)
+        : box(-e, -0.06, L, L + 0.04, 3.5, 6, lc, lc, lc) + box(0.06, e, L, L + 0.04, 3.5, 6, lc, lc, lc);
     return [
-      `<polygon points="${pt(beam)}" fill="#fde68a" opacity="0.15"/>`,
-      `<polygon points="${pt([P(-hi - 0.1, -hj - 0.06), P(hi + 0.1, -hj - 0.06), P(hi + 0.1, hj + 0.06), P(-hi - 0.1, hj + 0.06)])}" fill="#000" opacity="0.45"/>`,
-      box(-hi + 0.15, hi - 0.15, -hj + 0.04, hj - 0.04, 0, 3, "#0b0f0e", "#0b0f0e", "#0b0f0e"),
-      box(-hi, hi, -hj, hj, 3, 10, body, shade(body, 0.62), shade(body, 0.42)),
-      box(cab[0], cab[1], cab[2], cab[3], 10, 17, shade(body, 0.85), "#12303f", "#0b1f2b"),
+      `<polygon points="${pt(beam)}" fill="#fde68a" opacity="0.16"/>`,
+      `<polygon points="${pt([P(-hi - 0.06, -hj - 0.04), P(hi + 0.06, -hj - 0.04), P(hi + 0.06, hj + 0.04), P(-hi - 0.06, hj + 0.04)])}" fill="#000" opacity="0.45"/>`,
+      box(-hi + 0.08, hi - 0.08, -hj + 0.03, hj - 0.03, 0, 2.5, "#0b0f0e", "#0b0f0e", "#0b0f0e"),
+      box(-hi, hi, -hj, hj, 2.5, 7.5, body, shade(body, 0.62), shade(body, 0.42)),
+      box(cab[0], cab[1], cab[2], cab[3], 7.5, 12.5, shade(body, 0.85), "#12303f", "#0b1f2b"),
       lights,
     ].join("");
   };
 
-  // Each route is a closed loop of waypoints on road centre lines: [grid i, grid j]
-  const routes = [
-    { color: T.green, pts: [[-1, 4], [R1, 4], [R1, 8], [-1, 8]] },
-    { color: "#e2e8f0", pts: [[R1, -1], [R2, -1], [R2, 4], [R1, 4]] },
-    { color: "#38bdf8", pts: [[R2, 4], [R2, 8], [RR, 8], [RR, 4]] },
-  ];
-  const STEP = 0.3; // seconds per grid cell
+  // Discover up to 3 routes on empty days (c === 0): prefer closed cycles, fall back to out-and-back paths.
+  const empty = new Set(cells.filter((c) => c.c === 0).map((c) => `${c.i},${c.j}`));
+  const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+  const nbrs = (i, j, pdi = 0, pdj = 0) => {
+    const out_ = [];
+    for (const [di, dj] of DIRS) if (empty.has(`${i + di},${j + dj}`)) out_.push([i + di, j + dj, di, dj]);
+    out_.sort((u, v) => ((v[2] === pdi && v[3] === pdj) ? 1 : 0) - ((u[2] === pdi && u[3] === pdj) ? 1 : 0));
+    return out_;
+  };
+  const findRoute = (si, sj, used) => {
+    const path = [[si, sj]], vis = new Set([`${si},${sj}`]);
+    let visits = 0, cycle = null;
+    const dfsCycle = (i, j, pdi, pdj) => {
+      if (cycle || ++visits > 250) return;
+      for (const [ni, nj, di, dj] of nbrs(i, j, pdi, pdj)) {
+        if (ni === si && nj === sj && path.length >= 6) { cycle = path.slice(); return; }
+        const k_ = `${ni},${nj}`;
+        if (!vis.has(k_) && path.length < 28) {
+          vis.add(k_); path.push([ni, nj]);
+          dfsCycle(ni, nj, di, dj);
+          if (cycle) return;
+          path.pop(); vis.delete(k_);
+        }
+      }
+    };
+    dfsCycle(si, sj, 0, 0);
+    if (cycle) return cycle;
+
+    const line = [[si, sj]], seen = new Set([`${si},${sj}`]);
+    let ci = si, cj = sj, pdi = 0, pdj = 0;
+    for (let step = 0; step < 14; step++) {
+      const cand = nbrs(ci, cj, pdi, pdj).filter(([ni, nj]) => !seen.has(`${ni},${nj}`) && !used.has(`${ni},${nj}`));
+      const pick = cand[0] || nbrs(ci, cj, pdi, pdj).find(([ni, nj]) => !seen.has(`${ni},${nj}`));
+      if (!pick) break;
+      [ci, cj, pdi, pdj] = pick;
+      seen.add(`${ci},${cj}`);
+      line.push([ci, cj]);
+    }
+    if (line.length < 3) return null;
+    return [...line, ...line.slice(1, -1).reverse()];
+  };
+
+  const carColors = [T.green, "#e2e8f0", "#38bdf8"];
+  const used = new Set();
+  const routes = [];
+  for (let band = 0; band < 3; band++) {
+    const iMin = Math.floor((band * cols) / 3), iMax = Math.floor(((band + 1) * cols) / 3);
+    const seed = cells.find((c) => c.c === 0 && c.i >= iMin && c.i < iMax && !used.has(`${c.i},${c.j}`) && nbrs(c.i, c.j).length >= 2)
+      || cells.find((c) => c.c === 0 && c.i >= iMin && c.i < iMax && !used.has(`${c.i},${c.j}`) && nbrs(c.i, c.j).length >= 1);
+    if (!seed) continue;
+    const loop = findRoute(seed.i, seed.j, used);
+    if (!loop) continue;
+    loop.forEach(([i, j]) => used.add(`${i},${j}`));
+    routes.push({ color: carColors[routes.length], loop });
+  }
+
+  const STEP = 0.35; // seconds per grid cell
   const defs = [], css = [];
   routes.forEach((r, ri) => {
     for (const axis of ["i", "j"])
       for (const dir of [1, -1]) defs.push(`<g id="car${ri}${axis}${dir > 0 ? "p" : "n"}">${sprite(axis, dir, r.color)}</g>`);
 
-    const steps = [];
-    r.pts.forEach((A, n) => {
-      const B = r.pts[(n + 1) % r.pts.length];
-      const di = Math.sign(B[0] - A[0]), dj = Math.sign(B[1] - A[1]);
-      const len = Math.abs(B[0] - A[0]) + Math.abs(B[1] - A[1]);
-      for (let t = 0; t < len; t++) steps.push({ i: A[0] + di * t, j: A[1] + dj * t, di, dj });
+    const steps = r.loop.map((A, n) => {
+      const B = r.loop[(n + 1) % r.loop.length];
+      return { i: A[0], j: A[1], di: Math.sign(B[0] - A[0]), dj: Math.sign(B[1] - A[1]) };
     });
     const N = steps.length;
     css.push(
-      `.car${ri}{animation-duration:${(N * STEP).toFixed(2)}s;animation-delay:${(START + 0.5 + ri * 1.7).toFixed(2)}s;animation-timing-function:linear;animation-iteration-count:infinite;animation-fill-mode:both}`,
+      `.car${ri}{animation-duration:${(N * STEP).toFixed(2)}s;animation-delay:${(-(ri * 2.5 + 1.5)).toFixed(2)}s;animation-timing-function:linear;animation-iteration-count:infinite;animation-fill-mode:both}`,
     );
     steps.forEach((st, n) => {
       const s0 = (100 * n) / N, e0 = (100 * (n + 1)) / N;
