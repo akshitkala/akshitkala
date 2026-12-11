@@ -121,6 +121,7 @@ const open = (w, h, label) => `<svg xmlns="http://www.w3.org/2000/svg" width="${
 <style>
   .sans{font-family:${SANS}} .mono{font-family:${MONO}}
   @keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}} .cur{animation:blink 1.1s steps(1) infinite}
+  @keyframes fadeUp{0%{opacity:0;transform:translateY(14px)}100%{opacity:1;transform:translateY(0)}} .fade{animation:fadeUp .65s cubic-bezier(.22,1,.36,1) both}
   @keyframes rise{0%{opacity:0;transform:translateY(34px)}100%{opacity:1;transform:translateY(0)}} .bldg{animation:rise .8s cubic-bezier(.22,1,.36,1) both}
   @keyframes pulse{0%,100%{filter:brightness(.92)}50%{filter:brightness(1.35)}} .glow{animation:pulse 3.2s ease-in-out infinite}
   @keyframes pulseAmber{0%,100%{filter:brightness(.95) drop-shadow(0 0 4px rgba(251,191,36,.45))}50%{filter:brightness(1.35) drop-shadow(0 0 9px rgba(251,191,36,.85))}} .glow-amber{animation:pulseAmber 3.2s ease-in-out infinite}
@@ -163,13 +164,17 @@ function identityCard(d) {
     .join("\n");
   return `${open(W, H, `${d.name} — ${cfg.tagline}`)}
 <defs><clipPath id="av"><circle cx="86" cy="80" r="52"/></clipPath></defs>
+<g class="fade" style="animation-delay:0.05s">
 <circle cx="86" cy="80" r="58" fill="none" stroke="${T.amber}" stroke-width="3"/>
 ${photo}
 <text x="170" y="74" class="sans" font-size="42" font-weight="800" fill="${T.text}">${esc(d.name)}</text>
 <text x="170" y="104" class="sans" font-size="19" fill="${T.text}" opacity="0.92">${esc(cfg.tagline)}</text>
 <text x="170" y="132" class="mono" font-size="13" fill="${T.green}">${esc(cfg.status)}</text>
+</g>
 ${strip(150, 50)}
+<g class="fade" style="animation-delay:0.20s">
 ${cells}
+</g>
 </svg>`;
 }
 
@@ -214,7 +219,7 @@ function cityCard(d, s) {
     const left = amber ? "#b45309" : shade(T.levels[level], 0.58);
     const right = amber ? "#78350f" : shade(T.levels[level], 0.38);
     const cy = y - h;
-    const delay = (cell.i * 0.025 + cell.j * 0.02).toFixed(2);
+    const delay = (0.35 + cell.i * 0.025 + cell.j * 0.02).toFixed(2);
     const gdelay = ((cell.i * 0.09 + cell.j * 0.17) % 3.2).toFixed(2);
     let g = `<g class="bldg" style="animation-delay:${delay}s"><g class="${amber ? "glow-amber" : "glow"}" style="animation-delay:${gdelay}s">`;
     g += `<polygon points="${pt([[x - a, cy], [x, cy + b], [x, cy + b + h], [x - a, cy + h]])}" fill="${left}"/>`;
@@ -244,15 +249,19 @@ function cityCard(d, s) {
 
   return `${open(W, H, `Contribution city: ${s.total} contributions in the last year`)}
 <defs><radialGradient id="fog"><stop offset="0" stop-color="#3b82f6" stop-opacity="0.22"/><stop offset="1" stop-color="#3b82f6" stop-opacity="0"/></radialGradient></defs>
+<g class="fade" style="animation-delay:0.25s">
 ${header("The City I Built This Year", "CONTRIBUTION CITY", `${s.active} active days · Busiest day: ${s.busiest}`)}
+</g>
 <g transform="translate(${ox.toFixed(1)} ${oy.toFixed(1)}) scale(${sc.toFixed(4)})">
 ${fog}
 ${out.join("\n")}
 </g>
 ${strip(H - 56, 56)}
+<g class="fade" style="animation-delay:0.45s">
 <text x="28" y="${H - 20}" class="sans" font-size="30" font-weight="800" fill="${T.text}">${s.total}</text>
 <text x="${28 + String(s.total).length * 17 + 12}" y="${H - 20}" class="sans" font-size="14" fill="${T.text}" opacity="0.85">contributions in the last year</text>
 <text x="${W - 28}" y="${H - 20}" text-anchor="end" class="sans" font-size="14" fill="${T.green}">Every building is a day I showed up; taller means more contributions.</text>
+</g>
 </svg>`;
 }
 
@@ -276,14 +285,18 @@ function populationCard(d, s) {
     .map((t, i) => {
       const x = i * cw, bw = cw - 56, fill = Math.max(0.03, Math.min(1, t.ratio)) * bw;
       return `${i > 0 ? `<line x1="${x}" y1="57" x2="${x}" y2="${H - 1}" stroke="${T.border}"/>` : ""}
+<g class="fade" style="animation-delay:${(0.50 + i * 0.08).toFixed(2)}s">
 <text x="${x + 28}" y="96" class="mono" font-size="12" font-weight="600" fill="${T.green}">${esc(t.label)}</text>
 <text x="${x + 28}" y="142" class="sans" font-size="40" font-weight="800" fill="${T.text}">${esc(t.val)}</text>
 <rect x="${x + 28}" y="164" width="${bw}" height="6" rx="3" fill="#16241f"/>
-<rect x="${x + 28}" y="164" width="${fill.toFixed(1)}" height="6" rx="3" fill="${t.amber ? T.amber : T.green}"/>`;
+<rect x="${x + 28}" y="164" width="${fill.toFixed(1)}" height="6" rx="3" fill="${t.amber ? T.amber : T.green}"/>
+</g>`;
     })
     .join("\n");
   return `${open(W, H, "Profile signal")}
+<g class="fade" style="animation-delay:0.45s">
 ${header("Population", "", "PROFILE SIGNAL")}
+</g>
 ${body}
 </svg>`;
 }
@@ -320,26 +333,32 @@ function landmarksCard(d) {
 <text x="${W - 28}" y="${dy + 14}" text-anchor="end" class="mono" font-size="10" fill="${T.muted}">${esc(p.lang)}</text>`;
       }
       return `<line x1="1" y1="${y}" x2="${W - 1}" y2="${y}" stroke="${T.border}"/>
+<g class="fade" style="animation-delay:${(0.70 + i * 0.08).toFixed(2)}s">
 <text x="${x}" y="${y + 35}" class="mono" font-size="20" font-weight="700" fill="${T.text}">${esc(p.name)}<tspan class="cur" fill="${T.green}">_</tspan></text>
 ${chips}
 <text x="${x}" y="${y + 64}" class="sans" font-size="14" fill="${T.text}" opacity="0.9">${esc(p.desc)}</text>
-${donut}`;
+${donut}
+</g>`;
     })
     .join("\n");
   const sy = headH + d.projects.length * rowH;
   return `${open(W, H, "Landmarks: selected projects")}
+<g class="fade" style="animation-delay:0.65s">
 <text x="28" y="36" class="sans" font-size="20" font-weight="700" fill="${T.text}">Landmarks</text>
 <text x="146" y="36" class="mono" font-size="12" fill="${T.green}">projects.list</text>
 <text x="244" y="36" class="mono" font-size="12" fill="${T.muted}">./projects.sh --all</text>
 <text x="${W - 28}" y="36" text-anchor="end" class="mono" font-size="12" fill="${T.green}">${d.projects.length} projects</text>
+</g>
 <line x1="1" y1="56" x2="${W - 1}" y2="56" stroke="${T.border}"/>
 ${rows}
 ${strip(sy, stealthH)}
+<g class="fade" style="animation-delay:${(0.70 + d.projects.length * 0.08).toFixed(2)}s">
 <g transform="translate(28 ${sy + 18})" fill="none" stroke="${T.muted}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
   <rect x="1" y="7" width="12" height="9" rx="2"/><path d="M4 7V5a3 3 0 0 1 6 0v2"/>
 </g>
 <text x="52" y="${sy + 31}" class="mono" font-size="13" font-weight="600" fill="${T.muted}">${esc(cfg.stealth.name)}</text>
 <text x="${W - 28}" y="${sy + 31}" text-anchor="end" class="mono" font-size="12" fill="${T.muted}">${esc(cfg.stealth.note)}</text>
+</g>
 </svg>`;
 }
 
