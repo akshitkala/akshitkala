@@ -15,6 +15,10 @@ const MOCK = process.argv.includes("--mock");
 const TOKEN = process.env.GH_PAT || process.env.GITHUB_TOKEN;
 const USER = process.env.GITHUB_REPOSITORY_OWNER || cfg.username;
 
+// Seconds after the image loads before the big animations begin (buildings, bars, rings, car).
+// An SVG shown in <img> can't see the page's load event, so "image loaded" is the closest trigger.
+const START = Number(cfg.animation?.startDelay ?? 1.5);
+
 const W = 900;
 const SANS = "Inter,'Segoe UI',Helvetica,Arial,sans-serif";
 const MONO = "'JetBrains Mono','SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace";
@@ -122,7 +126,8 @@ const open = (w, h, label) => `<svg xmlns="http://www.w3.org/2000/svg" width="${
   .sans{font-family:${SANS}} .mono{font-family:${MONO}}
   @keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}} .cur{animation:blink 1.1s steps(1) infinite}
   @keyframes fadeUp{0%{opacity:0;transform:translateY(14px)}100%{opacity:1;transform:translateY(0)}} .fade{animation:fadeUp .65s cubic-bezier(.22,1,.36,1) both}
-  @keyframes rise{0%{opacity:0;transform:translateY(34px)}100%{opacity:1;transform:translateY(0)}} .bldg{animation:rise .8s cubic-bezier(.22,1,.36,1) both}
+  @keyframes grow{0%{opacity:0;transform:scaleY(0)}35%{opacity:1}100%{opacity:1;transform:scaleY(1)}} .bldg{animation:grow .9s cubic-bezier(.22,1,.36,1) both}
+  @keyframes growX{0%{transform:scaleX(0)}100%{transform:scaleX(1)}} .bar{transform-box:fill-box;transform-origin:left center;animation:growX 1.4s cubic-bezier(.22,1,.36,1) both}
   @keyframes pulse{0%,100%{filter:brightness(.92)}50%{filter:brightness(1.35)}} .glow{animation:pulse 3.2s ease-in-out infinite}
   @keyframes pulseAmber{0%,100%{filter:brightness(.95) drop-shadow(0 0 4px rgba(251,191,36,.45))}50%{filter:brightness(1.35) drop-shadow(0 0 9px rgba(251,191,36,.85))}} .glow-amber{animation:pulseAmber 3.2s ease-in-out infinite}
   @keyframes twinkle{0%,100%{opacity:.28}50%{opacity:.95}} .win1{animation:twinkle 2.8s ease-in-out infinite} .win2{animation:twinkle 3.7s ease-in-out 1.2s infinite}
@@ -193,8 +198,10 @@ function cityCard(d, s) {
   const rowsN = 7;
   const proj = (i, j) => ({ x: ((i - j) * tw) / 2, y: ((i + j) * th) / 2 });
 
-  const minX = proj(0, rowsN - 1).x - a, maxX = proj(cols - 1, 0).x + a;
-  const minY = -maxH - b, maxY = proj(cols - 1, rowsN - 1).y + th;
+  // A road runs along the front edge of the city (j = 6.8 .. 8.8); cars drive on it.
+  const RI0 = -1.2, RI1 = cols + 0.2, RJ0 = 6.8, RJ1 = 8.8;
+  const minX = proj(RI0, RJ1).x - a, maxX = proj(cols - 1, 0).x + a;
+  const minY = -maxH - b, maxY = proj(RI1, RJ1).y + th;
   const bw = maxX - minX, bh = maxY - minY;
   const sc = Math.min(1, 840 / bw);
   const cityH = Math.round(bh * sc) + 30;
@@ -219,9 +226,9 @@ function cityCard(d, s) {
     const left = amber ? "#b45309" : shade(T.levels[level], 0.58);
     const right = amber ? "#78350f" : shade(T.levels[level], 0.38);
     const cy = y - h;
-    const delay = (0.35 + cell.i * 0.025 + cell.j * 0.02).toFixed(2);
+    const delay = (START + cell.i * 0.025 + cell.j * 0.02).toFixed(2);
     const gdelay = ((cell.i * 0.09 + cell.j * 0.17) % 3.2).toFixed(2);
-    let g = `<g class="bldg" style="animation-delay:${delay}s"><g class="${amber ? "glow-amber" : "glow"}" style="animation-delay:${gdelay}s">`;
+    let g = `<g class="bldg" style="animation-delay:${delay}s;transform-origin:${x.toFixed(1)}px ${y.toFixed(1)}px"><g class="${amber ? "glow-amber" : "glow"}" style="animation-delay:${gdelay}s">`;
     g += `<polygon points="${pt([[x - a, cy], [x, cy + b], [x, cy + b + h], [x - a, cy + h]])}" fill="${left}"/>`;
     g += `<polygon points="${pt([[x, cy + b], [x + a, cy], [x + a, cy + h], [x, cy + b + h]])}" fill="${right}"/>`;
     g += `<polygon points="${pt([[x, cy - b], [x + a, cy], [x, cy + b], [x - a, cy]])}" fill="${top}"/>`;
@@ -244,10 +251,53 @@ function cityCard(d, s) {
     out.push(g);
   }
 
+  // ---- road
+  const P = (i, j, z = 0) => {
+    const p = proj(i, j);
+    return [p.x, p.y - z];
+  };
+  out.push(`<polygon points="${pt([P(RI0, RJ0), P(RI1, RJ0), P(RI1, RJ1), P(RI0, RJ1)])}" fill="#0a1512" stroke="${T.floorLine}" stroke-width="1"/>`);
+  out.push(`<polyline points="${pt([P(RI0, 7.8), P(RI1, 7.8)])}" fill="none" stroke="${T.muted}" stroke-width="1" stroke-dasharray="7 9" opacity="0.55"/>`);
+
+  // ---- cars: an iso box helper, then a car drawn at i = 0 and slid along the road with CSS
+  const box = (i0, i1, j0, j1, z0, z1, top, left, right) =>
+    `<polygon points="${pt([P(i0, j1, z0), P(i1, j1, z0), P(i1, j1, z1), P(i0, j1, z1)])}" fill="${left}"/>` +
+    `<polygon points="${pt([P(i1, j0, z0), P(i1, j1, z0), P(i1, j1, z1), P(i1, j0, z1)])}" fill="${right}"/>` +
+    `<polygon points="${pt([P(i0, j0, z1), P(i1, j0, z1), P(i1, j1, z1), P(i0, j1, z1)])}" fill="${top}"/>`;
+
+  const carCss = [];
+  const car = (name, lane, dir, body, lightCol, delay, dur) => {
+    const L = 0.85, Wd = 0.3; // half length / half width, in cells
+    const f = dir * L; // front edge, in cells from the car's centre
+    const cab = dir > 0 ? [-0.55, 0.3] : [-0.3, 0.55];
+    const parts = [
+      // headlight beam on the road, then shadow, wheels, body, cabin, lights
+      `<polygon points="${pt([P(f, lane - 0.2), P(f + dir * 2.6, lane - 0.7), P(f + dir * 2.6, lane + 0.7), P(f, lane + 0.2)])}" fill="#fde68a" opacity="0.16"/>`,
+      `<polygon points="${pt([P(-L - 0.1, lane - Wd - 0.06), P(L + 0.1, lane - Wd - 0.06), P(L + 0.1, lane + Wd + 0.06), P(-L - 0.1, lane + Wd + 0.06)])}" fill="#000" opacity="0.45"/>`,
+      box(-L + 0.15, L - 0.15, lane - Wd + 0.04, lane + Wd - 0.04, 0, 3, "#0b0f0e", "#0b0f0e", "#0b0f0e"),
+      box(-L, L, lane - Wd, lane + Wd, 3, 10, body, shade(body, 0.62), shade(body, 0.42)),
+      box(cab[0], cab[1], lane - Wd + 0.05, lane + Wd - 0.05, 10, 17, shade(body, 0.85), "#12303f", "#0b1f2b"),
+      box(L, L + 0.05, lane - Wd + 0.04, lane - 0.1, 4.5, 7.5, lightCol, lightCol, lightCol),
+      box(L, L + 0.05, lane + 0.1, lane + Wd - 0.04, 4.5, 7.5, lightCol, lightCol, lightCol),
+    ];
+    const i0 = dir > 0 ? RI0 + 0.3 : RI1 - 0.3, i1 = dir > 0 ? RI1 - 0.3 : RI0 + 0.3;
+    const tr = (i) => `translate(${((i * tw) / 2).toFixed(1)}px,${((i * th) / 2).toFixed(1)}px)`;
+    carCss.push(
+      `@keyframes ${name}{0%{transform:${tr(i0)};opacity:0}5%{opacity:1}95%{opacity:1}100%{transform:${tr(i1)};opacity:0}}` +
+        ` .${name}{animation:${name} ${dur}s linear ${delay}s infinite both}`,
+    );
+    return `<g class="${name}">${parts.join("")}</g>`;
+  };
+  // Car A heads right along the near lane, car B heads left along the far lane.
+  // Facing right/forward: headlights are on the +i face, which is the one the camera sees.
+  out.push(car("carA", 7.3, 1, T.green, "#fde68a", START + 0.5, 12));
+  out.push(car("carB", 8.3, -1, "#e2e8f0", "#f87171", START + 5.5, 15));
+
   const gcx = (minX + maxX) / 2, gcy = (proj(0, 0).y + proj(cols - 1, rowsN - 1).y) / 2;
   const fog = `<ellipse cx="${gcx}" cy="${gcy + 10}" rx="${bw * 0.5}" ry="${bh * 0.28}" fill="url(#fog)"/>`;
 
   return `${open(W, H, `Contribution city: ${s.total} contributions in the last year`)}
+<style>${carCss.join("\n")}</style>
 <defs><radialGradient id="fog"><stop offset="0" stop-color="#3b82f6" stop-opacity="0.22"/><stop offset="1" stop-color="#3b82f6" stop-opacity="0"/></radialGradient></defs>
 <g class="fade" style="animation-delay:0.25s">
 ${header("The City I Built This Year", "CONTRIBUTION CITY", `${s.active} active days · Busiest day: ${s.busiest}`)}
@@ -289,7 +339,7 @@ function populationCard(d, s) {
 <text x="${x + 28}" y="96" class="mono" font-size="12" font-weight="600" fill="${T.green}">${esc(t.label)}</text>
 <text x="${x + 28}" y="142" class="sans" font-size="40" font-weight="800" fill="${T.text}">${esc(t.val)}</text>
 <rect x="${x + 28}" y="164" width="${bw}" height="6" rx="3" fill="#16241f"/>
-<rect x="${x + 28}" y="164" width="${fill.toFixed(1)}" height="6" rx="3" fill="${t.amber ? T.amber : T.green}"/>
+<rect class="bar" style="animation-delay:${(START + 0.3 + i * 0.15).toFixed(2)}s" x="${x + 28}" y="164" width="${fill.toFixed(1)}" height="6" rx="3" fill="${t.amber ? T.amber : T.green}"/>
 </g>`;
     })
     .join("\n");
@@ -303,6 +353,7 @@ ${body}
 
 function landmarksCard(d) {
   const rowH = 88, headH = 56, stealthH = 52;
+  const ringCss = [];
   const H = headH + d.projects.length * rowH + stealthH;
   const rows = d.projects
     .map((p, i) => {
@@ -327,8 +378,11 @@ function landmarksCard(d) {
         const r = 17, C = 2 * Math.PI * r, dash = (p.pct / 100) * C;
         const dx = W - 130, dy = y + rowH / 2;
         const col = i === 0 ? T.amber : T.green;
+        ringCss.push(
+          `@keyframes ring${i}{0%{stroke-dasharray:0 ${C.toFixed(1)};opacity:0}5%{opacity:1}100%{stroke-dasharray:${dash.toFixed(1)} ${C.toFixed(1)};opacity:1}}`,
+        );
         donut = `<circle cx="${dx}" cy="${dy}" r="${r}" fill="none" stroke="#16241f" stroke-width="5"/>
-<circle cx="${dx}" cy="${dy}" r="${r}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${dash.toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 ${dx} ${dy})"/>
+<circle style="animation:ring${i} 1.6s cubic-bezier(.22,1,.36,1) ${(START + 0.4 + i * 0.18).toFixed(2)}s both" cx="${dx}" cy="${dy}" r="${r}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${dash.toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 ${dx} ${dy})"/>
 <text x="${W - 28}" y="${dy - 2}" text-anchor="end" class="mono" font-size="13" font-weight="700" fill="${col}">${p.pct}%</text>
 <text x="${W - 28}" y="${dy + 14}" text-anchor="end" class="mono" font-size="10" fill="${T.muted}">${esc(p.lang)}</text>`;
       }
@@ -343,6 +397,7 @@ ${donut}
     .join("\n");
   const sy = headH + d.projects.length * rowH;
   return `${open(W, H, "Landmarks: selected projects")}
+<style>${ringCss.join("\n")}</style>
 <g class="fade" style="animation-delay:0.65s">
 <text x="28" y="36" class="sans" font-size="20" font-weight="700" fill="${T.text}">Landmarks</text>
 <text x="146" y="36" class="mono" font-size="12" fill="${T.green}">projects.list</text>

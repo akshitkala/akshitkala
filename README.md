@@ -20,4 +20,3 @@
   <a href="https://github.com/akshitkala/ClientIQ">ClientIQ</a> ·
   <a href="https://github.com/akshitkala/Ram-Palace">Basti Ram Palace</a>
 </p>
-# akshitkala
