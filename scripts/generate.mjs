@@ -186,22 +186,33 @@ ${cells}
 function cityCard(d, s) {
   const tw = 28, th = 13, maxH = 100, k = 0.86;
   const a = (tw / 2) * k, b = (th / 2) * k;
+  const proj = (i, j) => ({ x: ((i - j) * tw) / 2, y: ((i + j) * th) / 2 });
+  const pt = (arr) => arr.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+  const P = (i, j, z = 0) => {
+    const p = proj(i, j);
+    return [p.x, p.y - z];
+  };
+
+  // ---- layout: every week/day keeps its cell; roads are lanes between the blocks.
+  // Two avenues run across the weeks, one runs along the days, plus a ring road around everything.
+  const cols = d.weeks.length;
+  const s1 = Math.round(cols / 3), s2 = Math.round((2 * cols) / 3);
+  const gi = (w) => w + (w >= s1 ? 1 : 0) + (w >= s2 ? 1 : 0);
+  const gj = (dd) => dd + (dd >= 4 ? 1 : 0);
+  const R1 = s1, R2 = s2 + 1, RR = gi(cols - 1) + 1;
+  const roadX = new Set([-1, R1, R2, RR]);
+  const roadY = new Set([-1, 4, 8]);
+  const GI0 = -1, GI1 = RR, GJ0 = -1, GJ1 = 8;
 
   const cells = [];
-  d.weeks.forEach((wk, i) => wk.contributionDays.forEach((day) => cells.push({ i, j: day.weekday, c: day.contributionCount })));
+  d.weeks.forEach((wk, w) => wk.contributionDays.forEach((day) => cells.push({ i: gi(w), j: gj(day.weekday), c: day.contributionCount })));
   const nz = cells.map((c) => c.c).filter((c) => c > 0).sort((x, y) => x - y);
   const q = (p) => (nz.length ? nz[Math.min(nz.length - 1, Math.floor(p * nz.length))] : 0);
-  const [q1, q2, q3, p92] = [q(0.25), q(0.5), q(0.75), q(0.96)];
+  const [q1, q2, q3, p96] = [q(0.25), q(0.5), q(0.75), q(0.96)];
   const max = nz.length ? nz[nz.length - 1] : 1;
 
-  const cols = Math.max(...cells.map((c) => c.i)) + 1;
-  const rowsN = 7;
-  const proj = (i, j) => ({ x: ((i - j) * tw) / 2, y: ((i + j) * th) / 2 });
-
-  // Perimeter ring road around all 4 sides of the city; cars drive on every road.
-  const LI = -2.2, RI = cols + 1.4, TJ = -2.2, BJ = 8.6;
-  const minX = proj(LI, BJ).x - a, maxX = proj(RI, TJ).x + a;
-  const minY = Math.min(-maxH - b, proj(LI, TJ).y - b), maxY = proj(RI, BJ).y + th;
+  const minX = proj(GI0 - 0.5, GJ1 + 0.5).x, maxX = proj(GI1 + 0.5, GJ0 - 0.5).x;
+  const minY = proj(GI0 - 0.5, GJ0 - 0.5).y - maxH - b, maxY = proj(GI1 + 0.5, GJ1 + 0.5).y + b + 2;
   const bw = maxX - minX, bh = maxY - minY;
   const sc = Math.min(1, 840 / bw);
   const cityH = Math.round(bh * sc) + 30;
@@ -209,36 +220,25 @@ function cityCard(d, s) {
   const ox = (W - bw * sc) / 2 - minX * sc;
   const oy = 56 + 18 - minY * sc;
 
-  const pt = (arr) => arr.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
-  const P = (i, j, z = 0) => {
-    const p = proj(i, j);
-    return [p.x, p.y - z];
-  };
-  const backOut = [];
-  const out = [];
-
-  // Back & left roads sit behind the buildings in painter's order.
-  const roadRect = (i0, i1, j0, j1) =>
-    `<polygon points="${pt([P(i0, j0), P(i1, j0), P(i1, j1), P(i0, j1)])}" fill="#0a1512" stroke="${T.floorLine}" stroke-width="1"/>`;
-  const laneLine = (i0, j0, i1, j1) =>
-    `<polyline points="${pt([P(i0, j0), P(i1, j1)])}" fill="none" stroke="${T.muted}" stroke-width="1" stroke-dasharray="7 9" opacity="0.55"/>`;
-
-  backOut.push(roadRect(LI, RI, TJ, -0.4));
-  backOut.push(roadRect(LI, -0.4, TJ, BJ));
-  backOut.push(laneLine(LI + 0.9, -1.3, RI - 0.9, -1.3));
-  backOut.push(laneLine(-1.3, TJ + 0.9, -1.3, BJ - 0.9));
-
-  cells.sort((p, q2_) => p.i + p.j - (q2_.i + q2_.j) || p.i - q2_.i);
+  // ---- flat tiles first (roads, empty days), then buildings + cars sorted back to front
+  const under = [];
+  for (let i = GI0; i <= GI1; i++)
+    for (let j = GJ0; j <= GJ1; j++)
+      if (roadX.has(i) || roadY.has(j)) {
+        const { x, y } = proj(i, j);
+        under.push(`<polygon points="${pt([[x, y - th / 2], [x + tw / 2, y], [x, y + th / 2], [x - tw / 2, y]])}" fill="#0a1512" stroke="${T.floorLine}" stroke-width="0.7"/>`);
+      }
+  const over = [];
 
   for (const cell of cells) {
     const { x, y } = proj(cell.i, cell.j);
     if (cell.c === 0) {
-      out.push(`<polygon points="${pt([[x, y - b], [x + a, y], [x, y + b], [x - a, y]])}" fill="${T.floor}" stroke="${T.floorLine}" stroke-width="0.6"/>`);
+      under.push(`<polygon points="${pt([[x, y - b], [x + a, y], [x, y + b], [x - a, y]])}" fill="${T.floor}" stroke="${T.floorLine}" stroke-width="0.6"/>`);
       continue;
     }
     const h = Math.max(7, Math.round(Math.pow(cell.c / max, 0.75) * maxH));
     const level = cell.c <= q1 ? 0 : cell.c <= q2 ? 1 : cell.c <= q3 ? 2 : 3;
-    const amber = level === 3 && cell.c >= p92 && cell.c >= 4;
+    const amber = level === 3 && cell.c >= p96 && cell.c >= 4;
     const top = amber ? "#fbbf24" : T.levels[level];
     const left = amber ? "#b45309" : shade(T.levels[level], 0.58);
     const right = amber ? "#78350f" : shade(T.levels[level], 0.38);
@@ -265,75 +265,101 @@ function cityCard(d, s) {
       }
     }
     g += `</g></g>`;
-    out.push(g);
+    over.push({ key: cell.i + cell.j, i: cell.i, svg: g });
   }
 
-  // ---- front & right roads (in front of buildings)
-  out.push(roadRect(LI, RI, 6.8, BJ));
-  out.push(roadRect(cols - 0.4, RI, TJ, BJ));
-  out.push(laneLine(LI + 0.9, 7.7, RI - 0.9, 7.7));
-  out.push(laneLine(cols + 0.5, TJ + 0.9, cols + 0.5, BJ - 0.9));
-
-  // ---- cars: iso box helper + 2-axis car builder slid along any perimeter road with CSS
+  // ---- cars: they drive loops on the roads. A car is drawn once per road step and is only visible
+  // while it is on that step, so each copy sits at the right depth: buildings in front hide it.
   const box = (i0, i1, j0, j1, z0, z1, top, left, right) =>
     `<polygon points="${pt([P(i0, j1, z0), P(i1, j1, z0), P(i1, j1, z1), P(i0, j1, z1)])}" fill="${left}"/>` +
     `<polygon points="${pt([P(i1, j0, z0), P(i1, j1, z0), P(i1, j1, z1), P(i1, j0, z1)])}" fill="${right}"/>` +
     `<polygon points="${pt([P(i0, j0, z1), P(i1, j0, z1), P(i1, j1, z1), P(i0, j1, z1)])}" fill="${top}"/>`;
 
-  const carCss = [];
-  const car = (name, axis, lane, dir, body, lightCol, delay, dur) => {
-    const L = 0.85, Wd = 0.3; // half length / half width, in cells
-    const f = dir * L; // front edge along travel axis
-    const cab = dir > 0 ? [-0.55, 0.3] : [-0.3, 0.55];
-    const isI = axis === "i";
-    const axBox = (u0, u1, v0, v1, z0, z1, top, left, right) =>
-      isI ? box(u0, u1, v0, v1, z0, z1, top, left, right) : box(v0, v1, u0, u1, z0, z1, top, left, right);
-    const beam = isI
-      ? [P(f, lane - 0.2), P(f + dir * 2.6, lane - 0.7), P(f + dir * 2.6, lane + 0.7), P(f, lane + 0.2)]
-      : [P(lane - 0.2, f), P(lane - 0.7, f + dir * 2.6), P(lane + 0.7, f + dir * 2.6), P(lane + 0.2, f)];
-    const shd = isI
-      ? [P(-L - 0.1, lane - Wd - 0.06), P(L + 0.1, lane - Wd - 0.06), P(L + 0.1, lane + Wd + 0.06), P(-L - 0.1, lane + Wd + 0.06)]
-      : [P(lane - Wd - 0.06, -L - 0.1), P(lane + Wd + 0.06, -L - 0.1), P(lane + Wd + 0.06, L + 0.1), P(lane - Wd - 0.06, L + 0.1)];
-    const parts = [
-      `<polygon points="${pt(beam)}" fill="#fde68a" opacity="0.16"/>`,
-      `<polygon points="${pt(shd)}" fill="#000" opacity="0.45"/>`,
-      axBox(-L + 0.15, L - 0.15, lane - Wd + 0.04, lane + Wd - 0.04, 0, 3, "#0b0f0e", "#0b0f0e", "#0b0f0e"),
-      axBox(-L, L, lane - Wd, lane + Wd, 3, 10, body, shade(body, 0.62), shade(body, 0.42)),
-      axBox(cab[0], cab[1], lane - Wd + 0.05, lane + Wd - 0.05, 10, 17, shade(body, 0.85), "#12303f", "#0b1f2b"),
-      axBox(L, L + 0.05, lane - Wd + 0.04, lane - 0.1, 4.5, 7.5, lightCol, lightCol, lightCol),
-      axBox(L, L + 0.05, lane + 0.1, lane + Wd - 0.04, 4.5, 7.5, lightCol, lightCol, lightCol),
-    ];
-    const [uMin, uMax] = isI ? [LI + 0.9, RI - 0.9] : [TJ + 0.9, BJ - 0.9];
-    const u0 = dir > 0 ? uMin : uMax, u1 = dir > 0 ? uMax : uMin;
-    const tr = (u) => `translate(${(((isI ? u : -u) * tw) / 2).toFixed(1)}px,${((u * th) / 2).toFixed(1)}px)`;
-    carCss.push(
-      `@keyframes ${name}{0%{transform:${tr(u0)};opacity:0}5%{opacity:1}95%{opacity:1}100%{transform:${tr(u1)};opacity:0}}` +
-        ` .${name}{animation:${name} ${dur}s linear ${delay}s infinite both}`,
-    );
-    return `<g class="${name}">${parts.join("")}</g>`;
+  const L = 0.85, Wd = 0.3; // car half length / half width, in cells
+  const sprite = (axis, dir, body) => {
+    const hi = axis === "i" ? L : Wd, hj = axis === "i" ? Wd : L;
+    const ca = dir > 0 ? [-0.55, 0.3] : [-0.3, 0.55]; // cabin sits toward the back
+    const cab = axis === "i" ? [ca[0], ca[1], -Wd + 0.05, Wd - 0.05] : [-Wd + 0.05, Wd - 0.05, ca[0], ca[1]];
+    const lc = dir > 0 ? "#fde68a" : "#f87171"; // the visible end is the front going +, the rear going -
+    const f = dir * L, e = Wd - 0.04;
+    const beam =
+      axis === "i"
+        ? [P(f, -0.2), P(f + dir * 2.6, -0.7), P(f + dir * 2.6, 0.7), P(f, 0.2)]
+        : [P(-0.2, f), P(-0.7, f + dir * 2.6), P(0.7, f + dir * 2.6), P(0.2, f)];
+    const lights =
+      axis === "i"
+        ? box(L, L + 0.05, -e, -0.1, 4.5, 7.5, lc, lc, lc) + box(L, L + 0.05, 0.1, e, 4.5, 7.5, lc, lc, lc)
+        : box(-e, -0.1, L, L + 0.05, 4.5, 7.5, lc, lc, lc) + box(0.1, e, L, L + 0.05, 4.5, 7.5, lc, lc, lc);
+    return [
+      `<polygon points="${pt(beam)}" fill="#fde68a" opacity="0.15"/>`,
+      `<polygon points="${pt([P(-hi - 0.1, -hj - 0.06), P(hi + 0.1, -hj - 0.06), P(hi + 0.1, hj + 0.06), P(-hi - 0.1, hj + 0.06)])}" fill="#000" opacity="0.45"/>`,
+      box(-hi + 0.15, hi - 0.15, -hj + 0.04, hj - 0.04, 0, 3, "#0b0f0e", "#0b0f0e", "#0b0f0e"),
+      box(-hi, hi, -hj, hj, 3, 10, body, shade(body, 0.62), shade(body, 0.42)),
+      box(cab[0], cab[1], cab[2], cab[3], 10, 17, shade(body, 0.85), "#12303f", "#0b1f2b"),
+      lights,
+    ].join("");
   };
-  // Back & left cars pass behind the buildings; front & right cars pass in front.
-  // Negative delays start cars mid-road immediately on load.
-  backOut.push(car("carE", "i", -1.75, 1, "#a78bfa", "#fde68a", -4, 14));
-  backOut.push(car("carF", "j", -0.85, 1, "#34d399", "#fde68a", -2, 9));
-  out.push(car("carA", "i", 7.25, 1, T.green, "#fde68a", -3, 12));
-  out.push(car("carB", "i", 8.15, -1, "#e2e8f0", "#f87171", -9, 15));
-  out.push(car("carC", "j", cols + 0.05, 1, "#38bdf8", "#fde68a", -2.5, 8));
-  out.push(car("carD", "j", cols + 0.95, -1, "#fbbf24", "#f87171", -6, 10));
 
-  const gcx = (minX + maxX) / 2, gcy = (proj(0, 0).y + proj(cols - 1, rowsN - 1).y) / 2;
-  const fog = `<ellipse cx="${gcx}" cy="${gcy + 10}" rx="${bw * 0.5}" ry="${bh * 0.28}" fill="url(#fog)"/>`;
+  // Each route is a closed loop of waypoints on road centre lines: [grid i, grid j]
+  const routes = [
+    { color: T.green, pts: [[-1, 4], [R1, 4], [R1, 8], [-1, 8]] },
+    { color: "#e2e8f0", pts: [[R1, -1], [R2, -1], [R2, 4], [R1, 4]] },
+    { color: "#38bdf8", pts: [[R2, 4], [R2, 8], [RR, 8], [RR, 4]] },
+  ];
+  const STEP = 0.3; // seconds per grid cell
+  const defs = [], css = [];
+  routes.forEach((r, ri) => {
+    for (const axis of ["i", "j"])
+      for (const dir of [1, -1]) defs.push(`<g id="car${ri}${axis}${dir > 0 ? "p" : "n"}">${sprite(axis, dir, r.color)}</g>`);
+
+    const steps = [];
+    r.pts.forEach((A, n) => {
+      const B = r.pts[(n + 1) % r.pts.length];
+      const di = Math.sign(B[0] - A[0]), dj = Math.sign(B[1] - A[1]);
+      const len = Math.abs(B[0] - A[0]) + Math.abs(B[1] - A[1]);
+      for (let t = 0; t < len; t++) steps.push({ i: A[0] + di * t, j: A[1] + dj * t, di, dj });
+    });
+    const N = steps.length;
+    css.push(
+      `.car${ri}{animation-duration:${(N * STEP).toFixed(2)}s;animation-delay:${(START + 0.5 + ri * 1.7).toFixed(2)}s;animation-timing-function:linear;animation-iteration-count:infinite;animation-fill-mode:both}`,
+    );
+    steps.forEach((st, n) => {
+      const s0 = (100 * n) / N, e0 = (100 * (n + 1)) / N;
+      const dx = (((st.di - st.dj) * tw) / 2).toFixed(1), dy = (((st.di + st.dj) * th) / 2).toFixed(1);
+      const T0 = "translate(0px,0px)", T1 = `translate(${dx}px,${dy}px)`;
+      const f = (v) => v.toFixed(3);
+      let kf = "";
+      if (s0 > 0) kf += `0%{opacity:0;transform:${T0}}${f(s0 - 0.001)}%{opacity:0;transform:${T0}}`;
+      kf += `${f(s0)}%{opacity:1;transform:${T0}}${f(e0)}%{opacity:1;transform:${T1}}`;
+      if (e0 < 100) kf += `${f(e0 + 0.001)}%{opacity:0;transform:${T1}}100%{opacity:0;transform:${T1}}`;
+      css.push(`@keyframes c${ri}_${n}{${kf}}`);
+      const axis = st.di !== 0 ? "i" : "j";
+      const dir = st.di !== 0 ? st.di : st.dj;
+      const p0 = proj(st.i, st.j);
+      over.push({
+        key: st.i + st.j + (st.di + st.dj) / 2, // half-way between the two cells it travels between
+        i: st.i,
+        svg: `<g transform="translate(${p0.x.toFixed(1)} ${p0.y.toFixed(1)})"><g class="car${ri}" style="animation-name:c${ri}_${n}"><use href="#car${ri}${axis}${dir > 0 ? "p" : "n"}"/></g></g>`,
+      });
+    });
+  });
+
+  over.sort((p, q2_) => p.key - q2_.key || p.i - q2_.i);
+
+  const gcx = (minX + maxX) / 2, gcy = (minY + maxY) / 2 + maxH * 0.3;
+  const fog = `<ellipse cx="${gcx.toFixed(1)}" cy="${gcy.toFixed(1)}" rx="${(bw * 0.5).toFixed(1)}" ry="${(bh * 0.3).toFixed(1)}" fill="url(#fog)"/>`;
 
   return `${open(W, H, `Contribution city: ${s.total} contributions in the last year`)}
-<style>${carCss.join("\n")}</style>
-<defs><radialGradient id="fog"><stop offset="0" stop-color="#3b82f6" stop-opacity="0.22"/><stop offset="1" stop-color="#3b82f6" stop-opacity="0"/></radialGradient></defs>
+<style>${css.join("\n")}</style>
+<defs><radialGradient id="fog"><stop offset="0" stop-color="#3b82f6" stop-opacity="0.22"/><stop offset="1" stop-color="#3b82f6" stop-opacity="0"/></radialGradient>
+${defs.join("\n")}</defs>
 <g class="fade" style="animation-delay:0.25s">
 ${header("The City I Built This Year", "CONTRIBUTION CITY", `${s.active} active days · Busiest day: ${s.busiest}`)}
 </g>
 <g transform="translate(${ox.toFixed(1)} ${oy.toFixed(1)}) scale(${sc.toFixed(4)})">
 ${fog}
-${backOut.join("\n")}
-${out.join("\n")}
+${under.join("\n")}
+${over.map((o) => o.svg).join("\n")}
 </g>
 ${strip(H - 56, 56)}
 <g class="fade" style="animation-delay:0.45s">
