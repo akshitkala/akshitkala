@@ -16,12 +16,12 @@
 </defs>
 <rect x="0.5" y="0.5" width="899" height="599" rx="14" fill="#0e1a17" stroke="#1f3a33"/>
 <rect x="0.5" y="0.5" width="899" height="599" rx="14" fill="url(#wash)"/>
-<style>@keyframes carE{0%{transform:translate(-18.2px,-8.5px);opacity:0}5%{opacity:1}95%{opacity:1}100%{transform:translate(749.0px,347.8px);opacity:0}} .carE{animation:carE 14s linear 3s infinite both}
-@keyframes carF{0%{transform:translate(18.2px,-8.5px);opacity:0}5%{opacity:1}95%{opacity:1}100%{transform:translate(-107.8px,50.0px);opacity:0}} .carF{animation:carF 9s linear 4.5s infinite both}
-@keyframes carA{0%{transform:translate(-18.2px,-8.5px);opacity:0}5%{opacity:1}95%{opacity:1}100%{transform:translate(749.0px,347.8px);opacity:0}} .carA{animation:carA 12s linear 2s infinite both}
-@keyframes carB{0%{transform:translate(749.0px,347.8px);opacity:0}5%{opacity:1}95%{opacity:1}100%{transform:translate(-18.2px,-8.5px);opacity:0}} .carB{animation:carB 15s linear 7s infinite both}
-@keyframes carC{0%{transform:translate(18.2px,-8.5px);opacity:0}5%{opacity:1}95%{opacity:1}100%{transform:translate(-107.8px,50.0px);opacity:0}} .carC{animation:carC 8s linear 3.5s infinite both}
-@keyframes carD{0%{transform:translate(-107.8px,50.0px);opacity:0}5%{opacity:1}95%{opacity:1}100%{transform:translate(18.2px,-8.5px);opacity:0}} .carD{animation:carD 10s linear 6s infinite both}</style>
+<style>@keyframes carE{0%{transform:translate(-18.2px,-8.5px);opacity:0}5%{opacity:1}95%{opacity:1}100%{transform:translate(749.0px,347.8px);opacity:0}} .carE{animation:carE 14s linear -4s infinite both}
+@keyframes carF{0%{transform:translate(18.2px,-8.5px);opacity:0}5%{opacity:1}95%{opacity:1}100%{transform:translate(-107.8px,50.0px);opacity:0}} .carF{animation:carF 9s linear -2s infinite both}
+@keyframes carA{0%{transform:translate(-18.2px,-8.5px);opacity:0}5%{opacity:1}95%{opacity:1}100%{transform:translate(749.0px,347.8px);opacity:0}} .carA{animation:carA 12s linear -3s infinite both}
+@keyframes carB{0%{transform:translate(749.0px,347.8px);opacity:0}5%{opacity:1}95%{opacity:1}100%{transform:translate(-18.2px,-8.5px);opacity:0}} .carB{animation:carB 15s linear -9s infinite both}
+@keyframes carC{0%{transform:translate(18.2px,-8.5px);opacity:0}5%{opacity:1}95%{opacity:1}100%{transform:translate(-107.8px,50.0px);opacity:0}} .carC{animation:carC 8s linear -2.5s infinite both}
+@keyframes carD{0%{transform:translate(-107.8px,50.0px);opacity:0}5%{opacity:1}95%{opacity:1}100%{transform:translate(18.2px,-8.5px);opacity:0}} .carD{animation:carD 10s linear -6s infinite both}</style>
 <defs><radialGradient id="fog"><stop offset="0" stop-color="#3b82f6" stop-opacity="0.22"/><stop offset="1" stop-color="#3b82f6" stop-opacity="0"/></radialGradient></defs>
 <g class="fade" style="animation-delay:0.25s">
 
