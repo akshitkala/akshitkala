@@ -121,8 +121,9 @@ const open = (w, h, label) => `<svg xmlns="http://www.w3.org/2000/svg" width="${
 <style>
   .sans{font-family:${SANS}} .mono{font-family:${MONO}}
   @keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}} .cur{animation:blink 1.1s steps(1) infinite}
-  @keyframes pulse{0%,100%{opacity:.6}50%{opacity:1}} .glow{animation:pulse 3.2s ease-in-out infinite}
-  @keyframes rise{0%{opacity:0;transform:translateY(22px)}100%{opacity:1;transform:translateY(0)}} .bldg{animation:rise .65s cubic-bezier(.22,1,.36,1) both}
+  @keyframes rise{0%{opacity:0;transform:translateY(34px)}100%{opacity:1;transform:translateY(0)}} .bldg{animation:rise .8s cubic-bezier(.22,1,.36,1) both}
+  @keyframes pulse{0%,100%{filter:brightness(.92)}50%{filter:brightness(1.35)}} .glow{animation:pulse 3.2s ease-in-out infinite}
+  @keyframes pulseAmber{0%,100%{filter:brightness(.95) drop-shadow(0 0 4px rgba(251,191,36,.45))}50%{filter:brightness(1.35) drop-shadow(0 0 9px rgba(251,191,36,.85))}} .glow-amber{animation:pulseAmber 3.2s ease-in-out infinite}
   @keyframes twinkle{0%,100%{opacity:.28}50%{opacity:.95}} .win1{animation:twinkle 2.8s ease-in-out infinite} .win2{animation:twinkle 3.7s ease-in-out 1.2s infinite}
 </style>
 <defs>
@@ -214,8 +215,8 @@ function cityCard(d, s) {
     const right = amber ? "#78350f" : shade(T.levels[level], 0.38);
     const cy = y - h;
     const delay = (cell.i * 0.025 + cell.j * 0.02).toFixed(2);
-    let g = `<g class="bldg" style="animation-delay:${delay}s">`;
-    if (amber) g += `<g class="glow">`;
+    const gdelay = ((cell.i * 0.09 + cell.j * 0.17) % 3.2).toFixed(2);
+    let g = `<g class="bldg" style="animation-delay:${delay}s"><g class="${amber ? "glow-amber" : "glow"}" style="animation-delay:${gdelay}s">`;
     g += `<polygon points="${pt([[x - a, cy], [x, cy + b], [x, cy + b + h], [x - a, cy + h]])}" fill="${left}"/>`;
     g += `<polygon points="${pt([[x, cy + b], [x + a, cy], [x + a, cy + h], [x, cy + b + h]])}" fill="${right}"/>`;
     g += `<polygon points="${pt([[x, cy - b], [x + a, cy], [x, cy + b], [x - a, cy]])}" fill="${top}"/>`;
@@ -234,8 +235,7 @@ function cityCard(d, s) {
         }
       }
     }
-    if (amber) g += `</g>`;
-    g += `</g>`;
+    g += `</g></g>`;
     out.push(g);
   }
 
