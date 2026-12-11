@@ -1,0 +1,53 @@
+{
+  "username": "akshitkala",
+  "displayName": "Akshit Kala",
+  "tagline": "I build AI products that ship.",
+  "status": "building Panelify · shipping LPUMart · leading RTI portal · open to SDE-1 2026",
+  "facts": [
+    { "label": "Focus", "value": "AI products" },
+    { "label": "Stack", "value": "C++ / Next.js" },
+    { "label": "Status", "value": "Class of 2026" }
+  ],
+  "goals": { "contributions": 1000, "activeDays": 200, "repos": 25, "streak": 30 },
+  "projects": [
+    {
+      "name": "Panelify",
+      "repo": "Panelify",
+      "desc": "AI-powered zero-config CMS for Next.js",
+      "tags": ["Next.js"],
+      "featured": true
+    },
+    {
+      "name": "RTI Portal",
+      "repo": "rti-portal",
+      "desc": "AI-assisted RTI management portal built with Next.js, MongoDB and Mongoose",
+      "tags": ["MongoDB"]
+    },
+    {
+      "name": "ClientIQ",
+      "repo": "ClientIQ",
+      "desc": "AI client intelligence system for small agencies, built at a hackathon",
+      "tags": ["TypeScript"]
+    },
+    {
+      "name": "Basti Ram Palace",
+      "repo": "Ram-Palace",
+      "desc": "High-end banquet hall website, live client project",
+      "tags": ["Live", "JavaScript"]
+    }
+  ],
+  "stealth": { "name": "LPUMart", "note": "Private · in development" },
+  "theme": {
+    "bg": "#0a1311",
+    "surface": "#0e1a17",
+    "strip": "#0b1512",
+    "border": "#1f3a33",
+    "text": "#eaf3ef",
+    "muted": "#7f9a92",
+    "green": "#34d399",
+    "amber": "#f59e0b",
+    "floor": "#0f211d",
+    "floorLine": "#16322c",
+    "levels": ["#1d4f91", "#2f6fd0", "#4c93f2", "#8cc4ff"]
+  }
+}
