@@ -313,12 +313,13 @@ function cityCard(d, s) {
     return `<g class="${name}">${parts.join("")}</g>`;
   };
   // Back & left cars pass behind the buildings; front & right cars pass in front.
-  backOut.push(car("carE", "i", -1.75, 1, "#a78bfa", "#fde68a", START + 1.5, 14));
-  backOut.push(car("carF", "j", -0.85, 1, "#34d399", "#fde68a", START + 3.0, 9));
-  out.push(car("carA", "i", 7.25, 1, T.green, "#fde68a", START + 0.5, 12));
-  out.push(car("carB", "i", 8.15, -1, "#e2e8f0", "#f87171", START + 5.5, 15));
-  out.push(car("carC", "j", cols + 0.05, 1, "#38bdf8", "#fde68a", START + 2.0, 8));
-  out.push(car("carD", "j", cols + 0.95, -1, "#fbbf24", "#f87171", START + 4.5, 10));
+  // Negative delays start cars mid-road immediately on load.
+  backOut.push(car("carE", "i", -1.75, 1, "#a78bfa", "#fde68a", -4, 14));
+  backOut.push(car("carF", "j", -0.85, 1, "#34d399", "#fde68a", -2, 9));
+  out.push(car("carA", "i", 7.25, 1, T.green, "#fde68a", -3, 12));
+  out.push(car("carB", "i", 8.15, -1, "#e2e8f0", "#f87171", -9, 15));
+  out.push(car("carC", "j", cols + 0.05, 1, "#38bdf8", "#fde68a", -2.5, 8));
+  out.push(car("carD", "j", cols + 0.95, -1, "#fbbf24", "#f87171", -6, 10));
 
   const gcx = (minX + maxX) / 2, gcy = (proj(0, 0).y + proj(cols - 1, rowsN - 1).y) / 2;
   const fog = `<ellipse cx="${gcx}" cy="${gcy + 10}" rx="${bw * 0.5}" ry="${bh * 0.28}" fill="url(#fog)"/>`;
