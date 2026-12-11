@@ -198,10 +198,10 @@ function cityCard(d, s) {
   const rowsN = 7;
   const proj = (i, j) => ({ x: ((i - j) * tw) / 2, y: ((i + j) * th) / 2 });
 
-  // A road runs along the front edge of the city (j = 6.8 .. 8.8); cars drive on it.
-  const RI0 = -1.2, RI1 = cols + 0.2, RJ0 = 6.8, RJ1 = 8.8;
-  const minX = proj(RI0, RJ1).x - a, maxX = proj(cols - 1, 0).x + a;
-  const minY = -maxH - b, maxY = proj(RI1, RJ1).y + th;
+  // Perimeter ring road around all 4 sides of the city; cars drive on every road.
+  const LI = -2.2, RI = cols + 1.4, TJ = -2.2, BJ = 8.6;
+  const minX = proj(LI, BJ).x - a, maxX = proj(RI, TJ).x + a;
+  const minY = Math.min(-maxH - b, proj(LI, TJ).y - b), maxY = proj(RI, BJ).y + th;
   const bw = maxX - minX, bh = maxY - minY;
   const sc = Math.min(1, 840 / bw);
   const cityH = Math.round(bh * sc) + 30;
@@ -210,7 +210,24 @@ function cityCard(d, s) {
   const oy = 56 + 18 - minY * sc;
 
   const pt = (arr) => arr.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+  const P = (i, j, z = 0) => {
+    const p = proj(i, j);
+    return [p.x, p.y - z];
+  };
+  const backOut = [];
   const out = [];
+
+  // Back & left roads sit behind the buildings in painter's order.
+  const roadRect = (i0, i1, j0, j1) =>
+    `<polygon points="${pt([P(i0, j0), P(i1, j0), P(i1, j1), P(i0, j1)])}" fill="#0a1512" stroke="${T.floorLine}" stroke-width="1"/>`;
+  const laneLine = (i0, j0, i1, j1) =>
+    `<polyline points="${pt([P(i0, j0), P(i1, j1)])}" fill="none" stroke="${T.muted}" stroke-width="1" stroke-dasharray="7 9" opacity="0.55"/>`;
+
+  backOut.push(roadRect(LI, RI, TJ, -0.4));
+  backOut.push(roadRect(LI, -0.4, TJ, BJ));
+  backOut.push(laneLine(LI + 0.9, -1.3, RI - 0.9, -1.3));
+  backOut.push(laneLine(-1.3, TJ + 0.9, -1.3, BJ - 0.9));
+
   cells.sort((p, q2_) => p.i + p.j - (q2_.i + q2_.j) || p.i - q2_.i);
 
   for (const cell of cells) {
@@ -251,47 +268,57 @@ function cityCard(d, s) {
     out.push(g);
   }
 
-  // ---- road
-  const P = (i, j, z = 0) => {
-    const p = proj(i, j);
-    return [p.x, p.y - z];
-  };
-  out.push(`<polygon points="${pt([P(RI0, RJ0), P(RI1, RJ0), P(RI1, RJ1), P(RI0, RJ1)])}" fill="#0a1512" stroke="${T.floorLine}" stroke-width="1"/>`);
-  out.push(`<polyline points="${pt([P(RI0, 7.8), P(RI1, 7.8)])}" fill="none" stroke="${T.muted}" stroke-width="1" stroke-dasharray="7 9" opacity="0.55"/>`);
+  // ---- front & right roads (in front of buildings)
+  out.push(roadRect(LI, RI, 6.8, BJ));
+  out.push(roadRect(cols - 0.4, RI, TJ, BJ));
+  out.push(laneLine(LI + 0.9, 7.7, RI - 0.9, 7.7));
+  out.push(laneLine(cols + 0.5, TJ + 0.9, cols + 0.5, BJ - 0.9));
 
-  // ---- cars: an iso box helper, then a car drawn at i = 0 and slid along the road with CSS
+  // ---- cars: iso box helper + 2-axis car builder slid along any perimeter road with CSS
   const box = (i0, i1, j0, j1, z0, z1, top, left, right) =>
     `<polygon points="${pt([P(i0, j1, z0), P(i1, j1, z0), P(i1, j1, z1), P(i0, j1, z1)])}" fill="${left}"/>` +
     `<polygon points="${pt([P(i1, j0, z0), P(i1, j1, z0), P(i1, j1, z1), P(i1, j0, z1)])}" fill="${right}"/>` +
     `<polygon points="${pt([P(i0, j0, z1), P(i1, j0, z1), P(i1, j1, z1), P(i0, j1, z1)])}" fill="${top}"/>`;
 
   const carCss = [];
-  const car = (name, lane, dir, body, lightCol, delay, dur) => {
+  const car = (name, axis, lane, dir, body, lightCol, delay, dur) => {
     const L = 0.85, Wd = 0.3; // half length / half width, in cells
-    const f = dir * L; // front edge, in cells from the car's centre
+    const f = dir * L; // front edge along travel axis
     const cab = dir > 0 ? [-0.55, 0.3] : [-0.3, 0.55];
+    const isI = axis === "i";
+    const axBox = (u0, u1, v0, v1, z0, z1, top, left, right) =>
+      isI ? box(u0, u1, v0, v1, z0, z1, top, left, right) : box(v0, v1, u0, u1, z0, z1, top, left, right);
+    const beam = isI
+      ? [P(f, lane - 0.2), P(f + dir * 2.6, lane - 0.7), P(f + dir * 2.6, lane + 0.7), P(f, lane + 0.2)]
+      : [P(lane - 0.2, f), P(lane - 0.7, f + dir * 2.6), P(lane + 0.7, f + dir * 2.6), P(lane + 0.2, f)];
+    const shd = isI
+      ? [P(-L - 0.1, lane - Wd - 0.06), P(L + 0.1, lane - Wd - 0.06), P(L + 0.1, lane + Wd + 0.06), P(-L - 0.1, lane + Wd + 0.06)]
+      : [P(lane - Wd - 0.06, -L - 0.1), P(lane + Wd + 0.06, -L - 0.1), P(lane + Wd + 0.06, L + 0.1), P(lane - Wd - 0.06, L + 0.1)];
     const parts = [
-      // headlight beam on the road, then shadow, wheels, body, cabin, lights
-      `<polygon points="${pt([P(f, lane - 0.2), P(f + dir * 2.6, lane - 0.7), P(f + dir * 2.6, lane + 0.7), P(f, lane + 0.2)])}" fill="#fde68a" opacity="0.16"/>`,
-      `<polygon points="${pt([P(-L - 0.1, lane - Wd - 0.06), P(L + 0.1, lane - Wd - 0.06), P(L + 0.1, lane + Wd + 0.06), P(-L - 0.1, lane + Wd + 0.06)])}" fill="#000" opacity="0.45"/>`,
-      box(-L + 0.15, L - 0.15, lane - Wd + 0.04, lane + Wd - 0.04, 0, 3, "#0b0f0e", "#0b0f0e", "#0b0f0e"),
-      box(-L, L, lane - Wd, lane + Wd, 3, 10, body, shade(body, 0.62), shade(body, 0.42)),
-      box(cab[0], cab[1], lane - Wd + 0.05, lane + Wd - 0.05, 10, 17, shade(body, 0.85), "#12303f", "#0b1f2b"),
-      box(L, L + 0.05, lane - Wd + 0.04, lane - 0.1, 4.5, 7.5, lightCol, lightCol, lightCol),
-      box(L, L + 0.05, lane + 0.1, lane + Wd - 0.04, 4.5, 7.5, lightCol, lightCol, lightCol),
+      `<polygon points="${pt(beam)}" fill="#fde68a" opacity="0.16"/>`,
+      `<polygon points="${pt(shd)}" fill="#000" opacity="0.45"/>`,
+      axBox(-L + 0.15, L - 0.15, lane - Wd + 0.04, lane + Wd - 0.04, 0, 3, "#0b0f0e", "#0b0f0e", "#0b0f0e"),
+      axBox(-L, L, lane - Wd, lane + Wd, 3, 10, body, shade(body, 0.62), shade(body, 0.42)),
+      axBox(cab[0], cab[1], lane - Wd + 0.05, lane + Wd - 0.05, 10, 17, shade(body, 0.85), "#12303f", "#0b1f2b"),
+      axBox(L, L + 0.05, lane - Wd + 0.04, lane - 0.1, 4.5, 7.5, lightCol, lightCol, lightCol),
+      axBox(L, L + 0.05, lane + 0.1, lane + Wd - 0.04, 4.5, 7.5, lightCol, lightCol, lightCol),
     ];
-    const i0 = dir > 0 ? RI0 + 0.3 : RI1 - 0.3, i1 = dir > 0 ? RI1 - 0.3 : RI0 + 0.3;
-    const tr = (i) => `translate(${((i * tw) / 2).toFixed(1)}px,${((i * th) / 2).toFixed(1)}px)`;
+    const [uMin, uMax] = isI ? [LI + 0.9, RI - 0.9] : [TJ + 0.9, BJ - 0.9];
+    const u0 = dir > 0 ? uMin : uMax, u1 = dir > 0 ? uMax : uMin;
+    const tr = (u) => `translate(${(((isI ? u : -u) * tw) / 2).toFixed(1)}px,${((u * th) / 2).toFixed(1)}px)`;
     carCss.push(
-      `@keyframes ${name}{0%{transform:${tr(i0)};opacity:0}5%{opacity:1}95%{opacity:1}100%{transform:${tr(i1)};opacity:0}}` +
+      `@keyframes ${name}{0%{transform:${tr(u0)};opacity:0}5%{opacity:1}95%{opacity:1}100%{transform:${tr(u1)};opacity:0}}` +
         ` .${name}{animation:${name} ${dur}s linear ${delay}s infinite both}`,
     );
     return `<g class="${name}">${parts.join("")}</g>`;
   };
-  // Car A heads right along the near lane, car B heads left along the far lane.
-  // Facing right/forward: headlights are on the +i face, which is the one the camera sees.
-  out.push(car("carA", 7.3, 1, T.green, "#fde68a", START + 0.5, 12));
-  out.push(car("carB", 8.3, -1, "#e2e8f0", "#f87171", START + 5.5, 15));
+  // Back & left cars pass behind the buildings; front & right cars pass in front.
+  backOut.push(car("carE", "i", -1.75, 1, "#a78bfa", "#fde68a", START + 1.5, 14));
+  backOut.push(car("carF", "j", -0.85, 1, "#34d399", "#fde68a", START + 3.0, 9));
+  out.push(car("carA", "i", 7.25, 1, T.green, "#fde68a", START + 0.5, 12));
+  out.push(car("carB", "i", 8.15, -1, "#e2e8f0", "#f87171", START + 5.5, 15));
+  out.push(car("carC", "j", cols + 0.05, 1, "#38bdf8", "#fde68a", START + 2.0, 8));
+  out.push(car("carD", "j", cols + 0.95, -1, "#fbbf24", "#f87171", START + 4.5, 10));
 
   const gcx = (minX + maxX) / 2, gcy = (proj(0, 0).y + proj(cols - 1, rowsN - 1).y) / 2;
   const fog = `<ellipse cx="${gcx}" cy="${gcy + 10}" rx="${bw * 0.5}" ry="${bh * 0.28}" fill="url(#fog)"/>`;
@@ -304,6 +331,7 @@ ${header("The City I Built This Year", "CONTRIBUTION CITY", `${s.active} active 
 </g>
 <g transform="translate(${ox.toFixed(1)} ${oy.toFixed(1)}) scale(${sc.toFixed(4)})">
 ${fog}
+${backOut.join("\n")}
 ${out.join("\n")}
 </g>
 ${strip(H - 56, 56)}
