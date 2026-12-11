@@ -126,7 +126,8 @@ const open = (w, h, label) => `<svg xmlns="http://www.w3.org/2000/svg" width="${
   .sans{font-family:${SANS}} .mono{font-family:${MONO}}
   @keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}} .cur{animation:blink 1.1s steps(1) infinite}
   @keyframes fadeUp{0%{opacity:0;transform:translateY(14px)}100%{opacity:1;transform:translateY(0)}} .fade{animation:fadeUp .65s cubic-bezier(.22,1,.36,1) both}
-  @keyframes grow{0%{opacity:0;transform:scaleY(0)}35%{opacity:1}100%{opacity:1;transform:scaleY(1)}} .bldg{animation:grow .9s cubic-bezier(.22,1,.36,1) both}
+  @keyframes grow{0%{opacity:0;transform:scaleY(0)}35%{opacity:1}100%{opacity:1;transform:scaleY(1)}} .bldg{animation:grow .9s cubic-bezier(.22,1,.36,1) both;cursor:pointer}
+  .bldg>g{transition:transform .18s ease,filter .18s ease} .bldg:hover>g{transform:translateY(-4px);filter:brightness(1.42) drop-shadow(0 4px 8px rgba(52,211,153,.45))}
   @keyframes growX{0%{transform:scaleX(0)}100%{transform:scaleX(1)}} .bar{transform-box:fill-box;transform-origin:left center;animation:growX 1.4s cubic-bezier(.22,1,.36,1) both}
   @keyframes pulse{0%,100%{filter:brightness(.92)}50%{filter:brightness(1.35)}} .glow{animation:pulse 3.2s ease-in-out infinite}
   @keyframes pulseAmber{0%,100%{filter:brightness(.95) drop-shadow(0 0 4px rgba(251,191,36,.45))}50%{filter:brightness(1.35) drop-shadow(0 0 9px rgba(251,191,36,.85))}} .glow-amber{animation:pulseAmber 3.2s ease-in-out infinite}
@@ -196,7 +197,7 @@ function cityCard(d, s) {
   // ---- layout: pure contribution grid; empty days (c === 0) are the track for cars.
   const cols = d.weeks.length, rowsN = 7;
   const cells = [];
-  d.weeks.forEach((wk, w) => wk.contributionDays.forEach((day) => cells.push({ i: w, j: day.weekday, c: day.contributionCount })));
+  d.weeks.forEach((wk, w) => wk.contributionDays.forEach((day) => cells.push({ i: w, j: day.weekday, c: day.contributionCount, date: day.date })));
   const nz = cells.map((c) => c.c).filter((c) => c > 0).sort((x, y) => x - y);
   const q = (p) => (nz.length ? nz[Math.min(nz.length - 1, Math.floor(p * nz.length))] : 0);
   const [q1, q2, q3, p96] = [q(0.25), q(0.5), q(0.75), q(0.96)];
@@ -230,7 +231,7 @@ function cityCard(d, s) {
     const cy = y - h;
     const delay = (START + cell.i * 0.025 + cell.j * 0.02).toFixed(2);
     const gdelay = ((cell.i * 0.09 + cell.j * 0.17) % 3.2).toFixed(2);
-    let g = `<g class="bldg" style="animation-delay:${delay}s;transform-origin:${x.toFixed(1)}px ${y.toFixed(1)}px"><g class="${amber ? "glow-amber" : "glow"}" style="animation-delay:${gdelay}s">`;
+    let g = `<g class="bldg" style="animation-delay:${delay}s;transform-origin:${x.toFixed(1)}px ${y.toFixed(1)}px"><title>${esc(cell.date)} · ${cell.c} contribution${cell.c === 1 ? "" : "s"}</title><g class="${amber ? "glow-amber" : "glow"}" style="animation-delay:${gdelay}s">`;
     g += `<polygon points="${pt([[x - a, cy], [x, cy + b], [x, cy + b + h], [x - a, cy + h]])}" fill="${left}"/>`;
     g += `<polygon points="${pt([[x, cy + b], [x + a, cy], [x + a, cy + h], [x, cy + b + h]])}" fill="${right}"/>`;
     g += `<polygon points="${pt([[x, cy - b], [x + a, cy], [x, cy + b], [x - a, cy]])}" fill="${top}"/>`;
