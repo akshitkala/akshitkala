@@ -122,6 +122,8 @@ const open = (w, h, label) => `<svg xmlns="http://www.w3.org/2000/svg" width="${
   .sans{font-family:${SANS}} .mono{font-family:${MONO}}
   @keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}} .cur{animation:blink 1.1s steps(1) infinite}
   @keyframes pulse{0%,100%{opacity:.6}50%{opacity:1}} .glow{animation:pulse 3.2s ease-in-out infinite}
+  @keyframes rise{0%{opacity:0;transform:translateY(22px)}100%{opacity:1;transform:translateY(0)}} .bldg{animation:rise .65s cubic-bezier(.22,1,.36,1) both}
+  @keyframes twinkle{0%,100%{opacity:.28}50%{opacity:.95}} .win1{animation:twinkle 2.8s ease-in-out infinite} .win2{animation:twinkle 3.7s ease-in-out 1.2s infinite}
 </style>
 <defs>
   <radialGradient id="wash" cx="0" cy="0" r="1" gradientTransform="translate(${w * 0.1} 0) scale(${w * 0.7} ${h * 1.6})" gradientUnits="userSpaceOnUse">
@@ -211,7 +213,9 @@ function cityCard(d, s) {
     const left = amber ? "#b45309" : shade(T.levels[level], 0.58);
     const right = amber ? "#78350f" : shade(T.levels[level], 0.38);
     const cy = y - h;
-    let g = `<g${amber ? ' class="glow"' : ""}>`;
+    const delay = (cell.i * 0.025 + cell.j * 0.02).toFixed(2);
+    let g = `<g class="bldg" style="animation-delay:${delay}s">`;
+    if (amber) g += `<g class="glow">`;
     g += `<polygon points="${pt([[x - a, cy], [x, cy + b], [x, cy + b + h], [x - a, cy + h]])}" fill="${left}"/>`;
     g += `<polygon points="${pt([[x, cy + b], [x + a, cy], [x + a, cy + h], [x, cy + b + h]])}" fill="${right}"/>`;
     g += `<polygon points="${pt([[x, cy - b], [x + a, cy], [x, cy + b], [x - a, cy]])}" fill="${top}"/>`;
@@ -219,15 +223,18 @@ function cityCard(d, s) {
       const wc = amber ? "#fde68a" : "#cfe6ff";
       for (let v = 9, n = 0; v < h - 5; v += 9, n++) {
         for (const [side, u0, u1] of [["L", 0.2, 0.42], ["L", 0.58, 0.8], ["R", 0.2, 0.42], ["R", 0.58, 0.8]]) {
-          if ((cell.i * 7 + cell.j * 13 + n * 5 + Math.round(u0 * 10) + (side === "L" ? 0 : 1)) % 3 === 0) continue;
+          const seed = cell.i * 7 + cell.j * 13 + n * 5 + Math.round(u0 * 10) + (side === "L" ? 0 : 1);
+          if (seed % 3 === 0) continue;
           const xa = side === "L" ? x - a + u0 * a : x + u0 * a;
           const xb = side === "L" ? x - a + u1 * a : x + u1 * a;
           const ya = side === "L" ? cy + u0 * b : cy + b - u0 * b;
           const yb = side === "L" ? cy + u1 * b : cy + b - u1 * b;
-          g += `<polygon points="${pt([[xa, ya + v], [xb, yb + v], [xb, yb + v + 3], [xa, ya + v + 3]])}" fill="${wc}" opacity="${side === "L" ? 0.5 : 0.7}"/>`;
+          const wcls = seed % 5 === 0 ? ' class="win1"' : seed % 7 === 0 ? ' class="win2"' : "";
+          g += `<polygon points="${pt([[xa, ya + v], [xb, yb + v], [xb, yb + v + 3], [xa, ya + v + 3]])}" fill="${wc}" opacity="${side === "L" ? 0.5 : 0.7}"${wcls}/>`;
         }
       }
     }
+    if (amber) g += `</g>`;
     g += `</g>`;
     out.push(g);
   }
