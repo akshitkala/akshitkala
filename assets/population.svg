@@ -27,16 +27,16 @@
 
 <g class="fade" style="animation-delay:0.50s">
 <text x="28" y="96" class="mono" font-size="12" font-weight="600" fill="#34d399">Contributions</text>
-<text x="28" y="142" class="sans" font-size="40" font-weight="800" fill="#eaf3ef">429</text>
+<text x="28" y="142" class="sans" font-size="40" font-weight="800" fill="#eaf3ef">439</text>
 <rect x="28" y="164" width="169" height="6" rx="3" fill="#16241f"/>
-<rect class="bar" style="animation-delay:1.80s" x="28" y="164" width="72.5" height="6" rx="3" fill="#f59e0b"/>
+<rect class="bar" style="animation-delay:1.80s" x="28" y="164" width="74.2" height="6" rx="3" fill="#f59e0b"/>
 </g>
 <line x1="225" y1="57" x2="225" y2="209" stroke="#1f3a33"/>
 <g class="fade" style="animation-delay:0.58s">
 <text x="253" y="96" class="mono" font-size="12" font-weight="600" fill="#34d399">Active Days</text>
-<text x="253" y="142" class="sans" font-size="40" font-weight="800" fill="#eaf3ef">101</text>
+<text x="253" y="142" class="sans" font-size="40" font-weight="800" fill="#eaf3ef">102</text>
 <rect x="253" y="164" width="169" height="6" rx="3" fill="#16241f"/>
-<rect class="bar" style="animation-delay:1.95s" x="253" y="164" width="85.3" height="6" rx="3" fill="#34d399"/>
+<rect class="bar" style="animation-delay:1.95s" x="253" y="164" width="86.2" height="6" rx="3" fill="#34d399"/>
 </g>
 <line x1="450" y1="57" x2="450" y2="209" stroke="#1f3a33"/>
 <g class="fade" style="animation-delay:0.66s">
