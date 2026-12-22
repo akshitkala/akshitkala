@@ -365,6 +365,7 @@
 <polygon points="700.0,332.4 712.0,338.0 700.0,343.6 688.0,338.0" fill="#0f211d" stroke="#16322c" stroke-width="0.6"/>
 <polygon points="686.0,338.9 698.0,344.5 686.0,350.1 674.0,344.5" fill="#0f211d" stroke="#16322c" stroke-width="0.6"/>
 <polygon points="714.0,338.9 726.0,344.5 714.0,350.1 702.0,344.5" fill="#0f211d" stroke="#16322c" stroke-width="0.6"/>
+<polygon points="700.0,345.4 712.0,351.0 700.0,356.6 688.0,351.0" fill="#0f211d" stroke="#16322c" stroke-width="0.6"/>
 <g transform="translate(0.0 0.0)"><g class="car0" style="animation-name:c0_0"><use href="#car0ip"/></g></g>
 <g transform="translate(-14.0 6.5)"><g class="car0" style="animation-name:c0_25"><use href="#car0jn"/></g></g>
 <g transform="translate(-28.0 13.0)"><g class="car0" style="animation-name:c0_24"><use href="#car0jn"/></g></g>
